@@ -1,22 +1,19 @@
 import { useState } from 'react';
 import { PageHeader } from '@/components/ui/page-header';
-import { DataTable } from '@/components/ui/data-table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { customers } from '@/data/mockData';
-import { Plus, Search, Mail, Phone } from 'lucide-react';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
+import { customers as initialCustomers, Customer } from '@/data/mockData';
+import { Plus, Search, Mail, Phone, Pencil, Trash2 } from 'lucide-react';
+import { CustomerFormDialog } from '@/components/customers/CustomerFormDialog';
+import { DeleteConfirmDialog } from '@/components/shared/DeleteConfirmDialog';
+import { toast } from '@/components/ui/use-toast';
 
 export default function Customers() {
+  const [customers, setCustomers] = useState<Customer[]>(initialCustomers);
   const [searchQuery, setSearchQuery] = useState('');
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [formDialogOpen, setFormDialogOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
 
   const filteredCustomers = customers.filter(
     (customer) =>
@@ -24,53 +21,56 @@ export default function Customers() {
       customer.email.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  const handleAddNew = () => {
+    setSelectedCustomer(null);
+    setFormDialogOpen(true);
+  };
+
+  const handleEdit = (customer: Customer) => {
+    setSelectedCustomer(customer);
+    setFormDialogOpen(true);
+  };
+
+  const handleDelete = (customer: Customer) => {
+    setSelectedCustomer(customer);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleSave = (data: Omit<Customer, 'id'> & { id?: string }) => {
+    if (data.id) {
+      setCustomers((prev) =>
+        prev.map((c) => (c.id === data.id ? { ...c, ...data } as Customer : c))
+      );
+      toast({ title: 'Customer updated', description: `${data.name} has been updated.` });
+    } else {
+      const newCustomer: Customer = {
+        ...data,
+        id: `CUST${String(customers.length + 1).padStart(3, '0')}`,
+      } as Customer;
+      setCustomers((prev) => [...prev, newCustomer]);
+      toast({ title: 'Customer added', description: `${data.name} has been added.` });
+    }
+  };
+
+  const handleConfirmDelete = () => {
+    if (selectedCustomer) {
+      setCustomers((prev) => prev.filter((c) => c.id !== selectedCustomer.id));
+      toast({ title: 'Customer deleted', description: `${selectedCustomer.name} has been removed.` });
+      setDeleteDialogOpen(false);
+      setSelectedCustomer(null);
+    }
+  };
+
   return (
     <div className="space-y-8">
       <PageHeader
         title="Customers"
         description="Manage guest information and history"
         action={
-          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-            <DialogTrigger asChild>
-              <Button className="gradient-ocean text-primary-foreground">
-                <Plus className="w-4 h-4 mr-2" />
-                Add Customer
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-lg">
-              <DialogHeader>
-                <DialogTitle className="font-display">Add New Customer</DialogTitle>
-              </DialogHeader>
-              <form className="space-y-4 mt-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2 col-span-2">
-                    <Label htmlFor="name">Full Name</Label>
-                    <Input id="name" placeholder="John Doe" className="input-resort" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="email">Email</Label>
-                    <Input id="email" type="email" placeholder="john@email.com" className="input-resort" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="phone">Phone</Label>
-                    <Input id="phone" type="tel" placeholder="+1 234 567 8900" className="input-resort" />
-                  </div>
-                  <div className="space-y-2 col-span-2">
-                    <Label htmlFor="nationality">Nationality</Label>
-                    <Input id="nationality" placeholder="United States" className="input-resort" />
-                  </div>
-                </div>
-                <div className="flex justify-end gap-3 pt-4">
-                  <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
-                    Cancel
-                  </Button>
-                  <Button type="submit" className="gradient-ocean text-primary-foreground">
-                    Add Customer
-                  </Button>
-                </div>
-              </form>
-            </DialogContent>
-          </Dialog>
+          <Button onClick={handleAddNew} className="gradient-ocean text-primary-foreground">
+            <Plus className="w-4 h-4 mr-2" />
+            Add Customer
+          </Button>
         }
       />
 
@@ -90,8 +90,28 @@ export default function Customers() {
         {filteredCustomers.map((customer) => (
           <div
             key={customer.id}
-            className="bg-card rounded-xl shadow-resort border border-border/50 p-6 hover-lift"
+            className="bg-card rounded-xl shadow-resort border border-border/50 p-6 hover-lift group relative"
           >
+            {/* Action buttons */}
+            <div className="absolute top-4 right-4 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+              <Button
+                size="icon"
+                variant="ghost"
+                className="h-8 w-8 text-ocean hover:text-ocean"
+                onClick={() => handleEdit(customer)}
+              >
+                <Pencil className="w-4 h-4" />
+              </Button>
+              <Button
+                size="icon"
+                variant="ghost"
+                className="h-8 w-8 text-destructive hover:text-destructive"
+                onClick={() => handleDelete(customer)}
+              >
+                <Trash2 className="w-4 h-4" />
+              </Button>
+            </div>
+
             <div className="flex items-start justify-between mb-4">
               <div className="w-12 h-12 rounded-full gradient-ocean flex items-center justify-center text-primary-foreground font-medium">
                 {customer.name.split(' ').map((n) => n[0]).join('')}
@@ -102,7 +122,7 @@ export default function Customers() {
             </div>
             <h3 className="font-display text-lg font-semibold mb-1">{customer.name}</h3>
             <p className="text-sm text-muted-foreground mb-4">{customer.nationality}</p>
-            
+
             <div className="space-y-2 mb-4">
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Mail className="w-4 h-4" />
@@ -133,6 +153,20 @@ export default function Customers() {
           No customers found matching your search.
         </div>
       )}
+
+      <CustomerFormDialog
+        open={formDialogOpen}
+        onOpenChange={setFormDialogOpen}
+        customer={selectedCustomer}
+        onSave={handleSave}
+      />
+      <DeleteConfirmDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        title="Delete Customer"
+        itemName={selectedCustomer?.name}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 }

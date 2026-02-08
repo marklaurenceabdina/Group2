@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { AccommodationFormDialog } from '@/components/accommodations/AccommodationFormDialog';
-import { DeleteAccommodationDialog } from '@/components/accommodations/DeleteAccommodationDialog';
+import { DeleteConfirmDialog } from '@/components/shared/DeleteConfirmDialog';
 import { toast } from '@/components/ui/use-toast';
 
 export default function Accommodations() {
@@ -262,10 +262,11 @@ export default function Accommodations() {
         accommodation={selectedAccommodation}
         onSave={handleSave}
       />
-      <DeleteAccommodationDialog
+      <DeleteConfirmDialog
         open={deleteDialogOpen}
         onOpenChange={setDeleteDialogOpen}
-        accommodation={selectedAccommodation}
+        title="Delete Accommodation"
+        itemName={selectedAccommodation?.name}
         onConfirm={handleConfirmDelete}
       />
     </div>

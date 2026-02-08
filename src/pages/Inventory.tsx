@@ -2,27 +2,25 @@ import { useState } from 'react';
 import { PageHeader } from '@/components/ui/page-header';
 import { DataTable } from '@/components/ui/data-table';
 import { StatusBadge } from '@/components/ui/status-badge';
-import { inventory, InventoryItem } from '@/data/mockData';
+import { inventory as initialInventory, InventoryItem } from '@/data/mockData';
 import { useAuth } from '@/contexts/AuthContext';
-import { Package, AlertTriangle, Edit2 } from 'lucide-react';
+import { Package, AlertTriangle, Plus, Pencil, Trash2, Edit2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
+import { InventoryFormDialog } from '@/components/inventory/InventoryFormDialog';
+import { DeleteConfirmDialog } from '@/components/shared/DeleteConfirmDialog';
+import { toast } from '@/components/ui/use-toast';
 
 export default function Inventory() {
   const { isManager } = useAuth();
-  const [editingItem, setEditingItem] = useState<InventoryItem | null>(null);
-  const [newQuantity, setNewQuantity] = useState('');
+  const [inventoryItems, setInventoryItems] = useState<InventoryItem[]>(initialInventory);
+  const [formDialogOpen, setFormDialogOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [selectedItem, setSelectedItem] = useState<InventoryItem | null>(null);
+  const [quantityOnlyMode, setQuantityOnlyMode] = useState(false);
 
-  const lowStockItems = inventory.filter((item) => item.quantity < item.minStock);
-  const totalItems = inventory.length;
-  const totalValue = inventory.reduce((sum, item) => sum + item.quantity, 0);
+  const lowStockItems = inventoryItems.filter((item) => item.quantity < item.minStock);
+  const totalItems = inventoryItems.length;
+  const totalValue = inventoryItems.reduce((sum, item) => sum + item.quantity, 0);
 
   const getStockStatus = (item: InventoryItem) => {
     if (item.quantity < item.minStock) {
@@ -34,11 +32,52 @@ export default function Inventory() {
     return { status: 'Good', variant: 'available' as const };
   };
 
-  const handleUpdateQuantity = () => {
-    // In a real app, this would update the database
-    console.log('Updating quantity for', editingItem?.id, 'to', newQuantity);
-    setEditingItem(null);
-    setNewQuantity('');
+  const handleAddNew = () => {
+    setSelectedItem(null);
+    setQuantityOnlyMode(false);
+    setFormDialogOpen(true);
+  };
+
+  const handleEdit = (item: InventoryItem) => {
+    setSelectedItem(item);
+    setQuantityOnlyMode(false);
+    setFormDialogOpen(true);
+  };
+
+  const handleUpdateQuantity = (item: InventoryItem) => {
+    setSelectedItem(item);
+    setQuantityOnlyMode(true);
+    setFormDialogOpen(true);
+  };
+
+  const handleDelete = (item: InventoryItem) => {
+    setSelectedItem(item);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleSave = (data: Omit<InventoryItem, 'id'> & { id?: string }) => {
+    if (data.id) {
+      setInventoryItems((prev) =>
+        prev.map((i) => (i.id === data.id ? { ...i, ...data } as InventoryItem : i))
+      );
+      toast({ title: 'Inventory updated', description: `${data.name} has been updated.` });
+    } else {
+      const newItem: InventoryItem = {
+        ...data,
+        id: `INV${String(inventoryItems.length + 1).padStart(3, '0')}`,
+      } as InventoryItem;
+      setInventoryItems((prev) => [...prev, newItem]);
+      toast({ title: 'Item added', description: `${data.name} has been added to inventory.` });
+    }
+  };
+
+  const handleConfirmDelete = () => {
+    if (selectedItem) {
+      setInventoryItems((prev) => prev.filter((i) => i.id !== selectedItem.id));
+      toast({ title: 'Item deleted', description: `${selectedItem.name} has been removed.` });
+      setDeleteDialogOpen(false);
+      setSelectedItem(null);
+    }
   };
 
   return (
@@ -46,6 +85,14 @@ export default function Inventory() {
       <PageHeader
         title="Inventory"
         description="Track and manage resort inventory"
+        action={
+          isManager ? (
+            <Button onClick={handleAddNew} className="gradient-ocean text-primary-foreground">
+              <Plus className="w-4 h-4 mr-2" />
+              Add Item
+            </Button>
+          ) : undefined
+        }
       />
 
       {/* Stats */}
@@ -102,7 +149,7 @@ export default function Inventory() {
 
       {/* Inventory Table */}
       <DataTable
-        data={inventory}
+        data={inventoryItems}
         columns={[
           { key: 'id', header: 'ID' },
           { key: 'name', header: 'Item Name' },
@@ -134,60 +181,59 @@ export default function Inventory() {
             key: 'actions',
             header: 'Actions',
             render: (item) => (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setEditingItem(item);
-                  setNewQuantity(item.quantity.toString());
-                }}
-                className="text-ocean hover:text-ocean"
-              >
-                <Edit2 className="w-4 h-4 mr-1" />
-                Update
-              </Button>
+              <div className="flex items-center gap-1">
+                {isManager ? (
+                  <>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 text-ocean hover:text-ocean"
+                      onClick={() => handleEdit(item)}
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 text-destructive hover:text-destructive"
+                      onClick={() => handleDelete(item)}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </>
+                ) : (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleUpdateQuantity(item)}
+                    className="text-ocean hover:text-ocean"
+                  >
+                    <Edit2 className="w-4 h-4 mr-1" />
+                    Update
+                  </Button>
+                )}
+              </div>
             ),
           },
         ]}
       />
 
-      {/* Edit Dialog */}
-      <Dialog open={!!editingItem} onOpenChange={() => setEditingItem(null)}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="font-display">Update Quantity</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 mt-4">
-            <div>
-              <p className="font-medium">{editingItem?.name}</p>
-              <p className="text-sm text-muted-foreground">
-                Current: {editingItem?.quantity} {editingItem?.unit}
-              </p>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="quantity">New Quantity</Label>
-              <Input
-                id="quantity"
-                type="number"
-                value={newQuantity}
-                onChange={(e) => setNewQuantity(e.target.value)}
-                className="input-resort"
-              />
-            </div>
-            <div className="flex justify-end gap-3">
-              <Button variant="outline" onClick={() => setEditingItem(null)}>
-                Cancel
-              </Button>
-              <Button
-                onClick={handleUpdateQuantity}
-                className="gradient-ocean text-primary-foreground"
-              >
-                Update
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <InventoryFormDialog
+        open={formDialogOpen}
+        onOpenChange={setFormDialogOpen}
+        item={selectedItem}
+        onSave={handleSave}
+        quantityOnly={quantityOnlyMode}
+      />
+      {isManager && (
+        <DeleteConfirmDialog
+          open={deleteDialogOpen}
+          onOpenChange={setDeleteDialogOpen}
+          title="Delete Inventory Item"
+          itemName={selectedItem?.name}
+          onConfirm={handleConfirmDelete}
+        />
+      )}
     </div>
   );
 }

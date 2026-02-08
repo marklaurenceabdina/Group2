@@ -2,30 +2,20 @@ import { useState } from 'react';
 import { PageHeader } from '@/components/ui/page-header';
 import { DataTable } from '@/components/ui/data-table';
 import { StatusBadge } from '@/components/ui/status-badge';
-import { payments, Payment } from '@/data/mockData';
+import { payments as initialPayments, Payment } from '@/data/mockData';
 import { useAuth } from '@/contexts/AuthContext';
-import { CreditCard, DollarSign, Clock, CheckCircle, Plus } from 'lucide-react';
+import { CreditCard, DollarSign, Clock, CheckCircle, Plus, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { PaymentFormDialog } from '@/components/payments/PaymentFormDialog';
+import { DeleteConfirmDialog } from '@/components/shared/DeleteConfirmDialog';
+import { toast } from '@/components/ui/use-toast';
 
 export default function Payments() {
   const { isManager } = useAuth();
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [payments, setPayments] = useState<Payment[]>(initialPayments);
+  const [formDialogOpen, setFormDialogOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [selectedPayment, setSelectedPayment] = useState<Payment | null>(null);
 
   const totalAmount = payments.reduce((sum, p) => sum + p.amount, 0);
   const completedAmount = payments
@@ -37,27 +27,59 @@ export default function Payments() {
 
   const getStatusVariant = (status: Payment['status']) => {
     switch (status) {
-      case 'completed':
-        return 'available';
-      case 'pending':
-        return 'pending';
-      case 'refunded':
-        return 'cancelled';
-      default:
-        return 'default';
+      case 'completed': return 'available';
+      case 'pending': return 'pending';
+      case 'refunded': return 'cancelled';
+      default: return 'default';
     }
   };
 
   const getMethodIcon = (method: Payment['method']) => {
     switch (method) {
-      case 'card':
-        return '💳';
-      case 'cash':
-        return '💵';
-      case 'transfer':
-        return '🏦';
-      default:
-        return '💳';
+      case 'card': return '💳';
+      case 'cash': return '💵';
+      case 'transfer': return '🏦';
+      default: return '💳';
+    }
+  };
+
+  const handleAddNew = () => {
+    setSelectedPayment(null);
+    setFormDialogOpen(true);
+  };
+
+  const handleEdit = (payment: Payment) => {
+    setSelectedPayment(payment);
+    setFormDialogOpen(true);
+  };
+
+  const handleDelete = (payment: Payment) => {
+    setSelectedPayment(payment);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleSave = (data: Omit<Payment, 'id'> & { id?: string }) => {
+    if (data.id) {
+      setPayments((prev) =>
+        prev.map((p) => (p.id === data.id ? { ...p, ...data } as Payment : p))
+      );
+      toast({ title: 'Payment updated', description: `Payment for ${data.guestName} has been updated.` });
+    } else {
+      const newPayment: Payment = {
+        ...data,
+        id: `PAY${String(payments.length + 1).padStart(3, '0')}`,
+      } as Payment;
+      setPayments((prev) => [...prev, newPayment]);
+      toast({ title: 'Payment recorded', description: `Payment for ${data.guestName} has been recorded.` });
+    }
+  };
+
+  const handleConfirmDelete = () => {
+    if (selectedPayment) {
+      setPayments((prev) => prev.filter((p) => p.id !== selectedPayment.id));
+      toast({ title: 'Payment deleted', description: `Payment ${selectedPayment.id} has been removed.` });
+      setDeleteDialogOpen(false);
+      setSelectedPayment(null);
     }
   };
 
@@ -67,52 +89,10 @@ export default function Payments() {
         title="Payments"
         description={isManager ? 'Manage transactions and income' : 'Record and view payments'}
         action={
-          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-            <DialogTrigger asChild>
-              <Button className="gradient-ocean text-primary-foreground">
-                <Plus className="w-4 h-4 mr-2" />
-                Record Payment
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-lg">
-              <DialogHeader>
-                <DialogTitle className="font-display">Record New Payment</DialogTitle>
-              </DialogHeader>
-              <form className="space-y-4 mt-4">
-                <div className="space-y-2">
-                  <Label htmlFor="reservation">Reservation ID</Label>
-                  <Input id="reservation" placeholder="RES001" className="input-resort" />
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="amount">Amount</Label>
-                    <Input id="amount" type="number" placeholder="0.00" className="input-resort" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="method">Payment Method</Label>
-                    <Select>
-                      <SelectTrigger className="input-resort">
-                        <SelectValue placeholder="Select method" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="card">Card</SelectItem>
-                        <SelectItem value="cash">Cash</SelectItem>
-                        <SelectItem value="transfer">Bank Transfer</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-                <div className="flex justify-end gap-3 pt-4">
-                  <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
-                    Cancel
-                  </Button>
-                  <Button type="submit" className="gradient-ocean text-primary-foreground">
-                    Record Payment
-                  </Button>
-                </div>
-              </form>
-            </DialogContent>
-          </Dialog>
+          <Button onClick={handleAddNew} className="gradient-ocean text-primary-foreground">
+            <Plus className="w-4 h-4 mr-2" />
+            Record Payment
+          </Button>
         }
       />
 
@@ -208,7 +188,35 @@ export default function Payments() {
             ),
           },
           { key: 'date', header: 'Date' },
+          {
+            key: 'actions',
+            header: 'Actions',
+            render: (item) => (
+              <div className="flex items-center gap-1">
+                <Button variant="ghost" size="icon" className="h-8 w-8 text-ocean hover:text-ocean" onClick={() => handleEdit(item)}>
+                  <Pencil className="w-4 h-4" />
+                </Button>
+                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => handleDelete(item)}>
+                  <Trash2 className="w-4 h-4" />
+                </Button>
+              </div>
+            ),
+          },
         ]}
+      />
+
+      <PaymentFormDialog
+        open={formDialogOpen}
+        onOpenChange={setFormDialogOpen}
+        payment={selectedPayment}
+        onSave={handleSave}
+      />
+      <DeleteConfirmDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        title="Delete Payment"
+        itemName={selectedPayment ? `Payment ${selectedPayment.id} (₱${selectedPayment.amount.toLocaleString()})` : ''}
+        onConfirm={handleConfirmDelete}
       />
     </div>
   );
