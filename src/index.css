@@ -1,0 +1,249 @@
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Resort Management System Design System
+   Aesthetic: Calm, premium, minimalist resort vibes
+   Colors: Soft neutrals with ocean blue and palm green accents
+*/
+
+@layer base {
+  :root {
+    /* Core backgrounds - warm, inviting neutrals */
+    --background: 40 33% 98%;
+    --foreground: 220 20% 20%;
+
+    /* Card surfaces - subtle warmth */
+    --card: 40 30% 99%;
+    --card-foreground: 220 20% 20%;
+
+    /* Popover */
+    --popover: 40 30% 99%;
+    --popover-foreground: 220 20% 20%;
+
+    /* Primary - Ocean Blue/Teal */
+    --primary: 187 72% 39%;
+    --primary-foreground: 0 0% 100%;
+
+    /* Secondary - Warm Sand */
+    --secondary: 35 30% 93%;
+    --secondary-foreground: 220 20% 25%;
+
+    /* Muted - Soft beige undertones */
+    --muted: 35 20% 94%;
+    --muted-foreground: 220 10% 45%;
+
+    /* Accent - Palm Green */
+    --accent: 158 64% 40%;
+    --accent-foreground: 0 0% 100%;
+
+    /* Success - Palm Green */
+    --success: 158 64% 40%;
+    --success-foreground: 0 0% 100%;
+
+    /* Warning - Warm Amber */
+    --warning: 38 92% 50%;
+    --warning-foreground: 220 20% 20%;
+
+    /* Destructive */
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+
+    /* Borders & inputs - very subtle */
+    --border: 35 20% 88%;
+    --input: 35 20% 88%;
+    --ring: 187 72% 39%;
+
+    --radius: 0.75rem;
+
+    /* Sidebar - slightly warmer */
+    --sidebar-background: 35 25% 97%;
+    --sidebar-foreground: 220 20% 30%;
+    --sidebar-primary: 187 72% 39%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 35 30% 92%;
+    --sidebar-accent-foreground: 220 20% 25%;
+    --sidebar-border: 35 20% 90%;
+    --sidebar-ring: 187 72% 39%;
+
+    /* Custom resort tokens */
+    --ocean: 187 72% 39%;
+    --ocean-light: 187 60% 95%;
+    --teal-deep: 187 80% 30%;
+    --sand: 35 30% 93%;
+    --sand-dark: 35 25% 85%;
+    --palm: 158 64% 40%;
+    --palm-light: 158 50% 95%;
+    --coral: 16 85% 60%;
+    --coral-light: 16 70% 95%;
+  }
+
+  .dark {
+    --background: 220 20% 10%;
+    --foreground: 40 20% 95%;
+
+    --card: 220 18% 13%;
+    --card-foreground: 40 20% 95%;
+
+    --popover: 220 18% 13%;
+    --popover-foreground: 40 20% 95%;
+
+    --primary: 187 65% 50%;
+    --primary-foreground: 220 20% 10%;
+
+    --secondary: 220 15% 20%;
+    --secondary-foreground: 40 20% 90%;
+
+    --muted: 220 15% 18%;
+    --muted-foreground: 40 10% 60%;
+
+    --accent: 158 55% 45%;
+    --accent-foreground: 220 20% 10%;
+
+    --success: 158 55% 45%;
+    --success-foreground: 220 20% 10%;
+
+    --warning: 38 85% 55%;
+    --warning-foreground: 220 20% 10%;
+
+    --destructive: 0 65% 55%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 220 15% 22%;
+    --input: 220 15% 22%;
+    --ring: 187 65% 50%;
+
+    --sidebar-background: 220 18% 12%;
+    --sidebar-foreground: 40 20% 90%;
+    --sidebar-primary: 187 65% 50%;
+    --sidebar-primary-foreground: 220 20% 10%;
+    --sidebar-accent: 220 15% 18%;
+    --sidebar-accent-foreground: 40 20% 90%;
+    --sidebar-border: 220 15% 20%;
+    --sidebar-ring: 187 65% 50%;
+
+    --ocean: 187 65% 50%;
+    --ocean-light: 187 40% 18%;
+    --teal-deep: 187 70% 40%;
+    --sand: 220 15% 20%;
+    --sand-dark: 220 15% 15%;
+    --palm: 158 55% 45%;
+    --palm-light: 158 40% 18%;
+    --coral: 16 75% 55%;
+    --coral-light: 16 50% 18%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: 'Playfair Display', serif;
+    @apply font-semibold tracking-tight;
+  }
+}
+
+@layer utilities {
+
+  /* Glass effect for cards */
+  .glass {
+    @apply bg-card/80 backdrop-blur-sm;
+  }
+
+  /* Subtle card shadow */
+  .shadow-resort {
+    box-shadow:
+      0 1px 3px 0 hsl(var(--foreground) / 0.04),
+      0 4px 12px 0 hsl(var(--foreground) / 0.03);
+  }
+
+  /* Elevated shadow */
+  .shadow-resort-lg {
+    box-shadow:
+      0 4px 6px 0 hsl(var(--foreground) / 0.04),
+      0 10px 30px 0 hsl(var(--foreground) / 0.06);
+  }
+
+  /* Ocean gradient */
+  .gradient-ocean {
+    background: linear-gradient(135deg, hsl(var(--ocean)) 0%, hsl(var(--teal-deep)) 100%);
+  }
+
+  /* Subtle hover transition */
+  .hover-lift {
+    @apply transition-all duration-300 ease-out;
+  }
+
+  .hover-lift:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      0 8px 16px 0 hsl(var(--foreground) / 0.06),
+      0 20px 40px 0 hsl(var(--foreground) / 0.04);
+  }
+
+  /* Status badges */
+  .badge-available {
+    @apply bg-palm-light text-palm;
+  }
+
+  .badge-occupied {
+    @apply bg-coral-light text-coral;
+  }
+
+  .badge-pending {
+    @apply bg-ocean-light text-ocean;
+  }
+}
+
+@layer components {
+
+  /* Stat card component */
+  .stat-card {
+    @apply rounded-xl bg-card p-6 shadow-resort hover-lift border border-border/50;
+  }
+
+  /* Data table styling */
+  .data-table {
+    @apply w-full text-sm;
+  }
+
+  .data-table th {
+    @apply text-left font-medium text-muted-foreground pb-4 border-b;
+  }
+
+  .data-table td {
+    @apply py-4 border-b border-border/50;
+  }
+
+  .data-table tr:hover td {
+    @apply bg-muted/30;
+  }
+
+  /* Form input styling */
+  .input-resort {
+    @apply rounded-lg border border-border bg-card px-4 py-3 text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all;
+  }
+
+  /* Navigation item */
+  .nav-item {
+    @apply flex items-center gap-3 px-4 py-3 rounded-lg text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-all duration-200;
+  }
+
+  .nav-item-active {
+    @apply bg-sidebar-accent text-sidebar-primary font-medium;
+  }
+}
