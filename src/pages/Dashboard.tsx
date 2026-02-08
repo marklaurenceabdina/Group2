@@ -1,4 +1,5 @@
 import { useAuth } from '@/contexts/AuthContext';
+import { usePageTitle } from '@/hooks/use-page-title';
 import { PageHeader } from '@/components/ui/page-header';
 import { StatCard } from '@/components/ui/stat-card';
 import { DataTable } from '@/components/ui/data-table';
@@ -37,6 +38,7 @@ const revenueData = [
 ];
 
 function ManagerDashboard() {
+  usePageTitle('Dashboard');
   const todayReservations = reservations.filter(
     (r) => r.status === 'confirmed' || r.status === 'checked-in'
   );
@@ -215,8 +217,8 @@ function ManagerDashboard() {
                     item.status === 'confirmed'
                       ? 'confirmed'
                       : item.status === 'checked-in'
-                      ? 'available'
-                      : 'pending'
+                        ? 'available'
+                        : 'pending'
                   }
                 />
               ),
@@ -234,10 +236,11 @@ function ManagerDashboard() {
 }
 
 function StaffDashboard() {
+  usePageTitle('Dashboard');
   const todayReservations = reservations.filter(
     (r) => r.status === 'confirmed' || r.status === 'pending'
   );
-  
+
   const availableAccommodations = accommodations.filter((a) => a.status === 'available');
 
   return (

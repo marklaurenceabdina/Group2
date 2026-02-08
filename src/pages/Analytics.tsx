@@ -1,3 +1,4 @@
+import { usePageTitle } from '@/hooks/use-page-title';
 import { PageHeader } from '@/components/ui/page-header';
 import { StatCard } from '@/components/ui/stat-card';
 import { dashboardStats } from '@/data/mockData';
@@ -53,6 +54,7 @@ const accommodationRevenue = [
 ];
 
 export default function Analytics() {
+  usePageTitle('Analytics');
   return (
     <div className="space-y-8">
       <PageHeader

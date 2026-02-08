@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { usePageTitle } from '@/hooks/use-page-title';
 import { PageHeader } from '@/components/ui/page-header';
 import { DataTable } from '@/components/ui/data-table';
 import { userLogs } from '@/data/mockData';
@@ -13,6 +14,7 @@ import {
 } from '@/components/ui/select';
 
 export default function UserLogs() {
+  usePageTitle('User Logs');
   const [searchQuery, setSearchQuery] = useState('');
   const [userFilter, setUserFilter] = useState<string>('all');
 

@@ -23,17 +23,17 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 // Mock users for demonstration
 const MOCK_USERS: Record<string, User & { password: string }> = {
-  'manager@resort.com': {
+  'manager@waterland.com': {
     id: '1',
     name: 'Sarah Mitchell',
-    email: 'manager@resort.com',
+    email: 'manager@waterland.com',
     role: 'manager',
     password: 'manager123',
   },
-  'staff@resort.com': {
+  'staff@waterland.com': {
     id: '2',
     name: 'James Wilson',
-    email: 'staff@resort.com',
+    email: 'staff@waterland.com',
     role: 'staff',
     password: 'staff123',
   },

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { usePageTitle } from '@/hooks/use-page-title';
 import { PageHeader } from '@/components/ui/page-header';
 import { services as initialServices, Service } from '@/data/mockData';
 import { useAuth } from '@/contexts/AuthContext';
@@ -9,6 +10,7 @@ import { DeleteConfirmDialog } from '@/components/shared/DeleteConfirmDialog';
 import { toast } from '@/components/ui/use-toast';
 
 export default function Services() {
+  usePageTitle('Services');
   const { isManager } = useAuth();
   const [services, setServices] = useState<Service[]>(initialServices);
   const [formDialogOpen, setFormDialogOpen] = useState(false);

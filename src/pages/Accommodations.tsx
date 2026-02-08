@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { usePageTitle } from '@/hooks/use-page-title';
 import { PageHeader } from '@/components/ui/page-header';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { accommodations as initialAccommodations, Accommodation } from '@/data/mockData';
@@ -16,6 +17,7 @@ import { DeleteConfirmDialog } from '@/components/shared/DeleteConfirmDialog';
 import { toast } from '@/components/ui/use-toast';
 
 export default function Accommodations() {
+  usePageTitle('Accommodations');
   const [accommodations, setAccommodations] = useState<Accommodation[]>(initialAccommodations);
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');

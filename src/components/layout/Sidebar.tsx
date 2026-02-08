@@ -63,7 +63,7 @@ export function Sidebar() {
             </div>
             <div>
               <h1 className="font-display text-lg font-semibold text-sidebar-foreground">
-                Serenity
+                Water Land Resort
               </h1>
               <p className="text-xs text-muted-foreground">Resort Management</p>
             </div>

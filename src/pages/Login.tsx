@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { usePageTitle } from '@/hooks/use-page-title';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -7,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Building2, Loader2, Eye, EyeOff } from 'lucide-react';
 
 export default function Login() {
+  usePageTitle('Login');
   const navigate = useNavigate();
   const { login } = useAuth();
   const [email, setEmail] = useState('');
@@ -41,7 +43,7 @@ export default function Login() {
             <Building2 className="w-8 h-8" />
           </div>
           <h1 className="font-display text-5xl font-bold mb-4">
-            Serenity Resort
+            Water Land Resort
           </h1>
           <p className="text-xl text-primary-foreground/80 max-w-md">
             Staff Management Portal — Where exceptional service begins with seamless operations.
@@ -72,7 +74,7 @@ export default function Login() {
               <Building2 className="w-8 h-8 text-primary-foreground" />
             </div>
             <h1 className="font-display text-3xl font-bold text-foreground">
-              Serenity Resort
+              Water Land Resort
             </h1>
           </div>
 
@@ -92,7 +94,7 @@ export default function Login() {
                 <Input
                   id="email"
                   type="email"
-                  placeholder="you@resort.com"
+                  placeholder="Email Address"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="input-resort h-12"
@@ -106,7 +108,7 @@ export default function Login() {
                   <Input
                     id="password"
                     type={showPassword ? 'text' : 'password'}
-                    placeholder="••••••••"
+                    placeholder="Password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="input-resort h-12 pr-12"
@@ -155,12 +157,12 @@ export default function Login() {
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div className="space-y-1">
                 <p className="font-medium text-ocean">Manager</p>
-                <p className="text-muted-foreground">manager@resort.com</p>
+                <p className="text-muted-foreground">manager@waterland.com</p>
                 <p className="text-muted-foreground">manager123</p>
               </div>
               <div className="space-y-1">
                 <p className="font-medium text-palm">Staff</p>
-                <p className="text-muted-foreground">staff@resort.com</p>
+                <p className="text-muted-foreground">staff@waterland.com</p>
                 <p className="text-muted-foreground">staff123</p>
               </div>
             </div>
