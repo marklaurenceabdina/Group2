@@ -16,7 +16,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Payment } from '@/data/mockData';
+
+interface Payment {
+  id: string;
+  guestName: string;
+  reservationId: string;
+  amount: number;
+  method: 'card' | 'cash' | 'transfer';
+  status: 'pending' | 'completed' | 'refunded';
+  date: string;
+}
 
 interface PaymentFormDialogProps {
   open: boolean;

@@ -1,8 +1,19 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { usePageTitle } from '@/hooks/use-page-title';
 import { PageHeader } from '@/components/ui/page-header';
 import { StatusBadge } from '@/components/ui/status-badge';
-import { accommodations as initialAccommodations, Accommodation } from '@/data/mockData';
+import apiClient from '@/lib/apiClient';
+interface Accommodation {
+  id: string;
+  name: string;
+  type: 'villa' | 'suite' | 'room' | 'bungalow';
+  status: 'available' | 'occupied' | 'maintenance';
+  pricePerNight: number;
+  capacity: number;
+  amenities: string[];
+}
+
+const initialAccommodations: Accommodation[] = [];
 import { Building2, Users, Check, Plus, Pencil, Trash2 } from 'lucide-react';
 import {
   Select,
@@ -18,7 +29,8 @@ import { toast } from '@/components/ui/use-toast';
 
 export default function Accommodations() {
   usePageTitle('Accommodations');
-  const [accommodations, setAccommodations] = useState<Accommodation[]>(initialAccommodations);
+  const [accommodations, setAccommodations] = useState<Accommodation[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [formDialogOpen, setFormDialogOpen] = useState(false);
@@ -44,6 +56,51 @@ export default function Accommodations() {
     }
   };
 
+  // fetch accommodations
+  useEffect(() => {
+    fetchAccommodations();
+  }, []);
+
+  const fetchAccommodations = async () => {
+    try {
+      setIsLoading(true);
+      const res = await apiClient.get('/accommodations');
+      const raw = res.data.data || res.data || [];
+      const mapped: Accommodation[] = raw.map((a: any) => {
+        let amenities: string[] = [];
+        try {
+          if (Array.isArray(a.amenities)) {
+            amenities = a.amenities;
+          } else if (typeof a.amenities === 'string' && a.amenities.trim() !== '') {
+            // API sometimes returns a JSON string for amenities
+            amenities = JSON.parse(a.amenities);
+          } else {
+            amenities = [];
+          }
+        } catch (e) {
+          // fallback to empty array on parse errors
+          amenities = [];
+        }
+
+        return {
+          id: a.id,
+          name: a.name,
+          type: a.type,
+          status: a.available ? 'available' : 'occupied',
+          pricePerNight: a.price_per_night,
+          capacity: a.capacity,
+          amenities,
+        };
+      });
+      setAccommodations(mapped);
+    } catch (err) {
+      console.error('load accommodations', err);
+      toast({ title: 'Error', description: 'Could not load accommodations' });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const getTypeIcon = (type: Accommodation['type']) => {
     return Building2;
   };
@@ -63,31 +120,35 @@ export default function Accommodations() {
     setDeleteDialogOpen(true);
   };
 
-  const handleSave = (data: Omit<Accommodation, 'id'> & { id?: string }) => {
-    if (data.id) {
-      // Update existing
-      setAccommodations((prev) =>
-        prev.map((acc) => (acc.id === data.id ? { ...acc, ...data } as Accommodation : acc))
-      );
-      toast({ title: 'Accommodation updated', description: `${data.name} has been updated.` });
-    } else {
-      // Add new
-      const newAccommodation: Accommodation = {
-        ...data,
-        id: `ACC${String(accommodations.length + 1).padStart(3, '0')}`,
-      } as Accommodation;
-      setAccommodations((prev) => [...prev, newAccommodation]);
-      toast({ title: 'Accommodation added', description: `${data.name} has been added.` });
+  const handleSave = async (data: Omit<Accommodation, 'id'> & { id?: string }) => {
+    try {
+      if (data.id) {
+        await apiClient.put(`/accommodations/${data.id}`, data);
+        toast({ title: 'Accommodation updated', description: `${data.name} has been updated.` });
+      } else {
+        await apiClient.post('/accommodations', data);
+        toast({ title: 'Accommodation added', description: `${data.name} has been added.` });
+      }
+      fetchAccommodations();
+    } catch (err) {
+      console.error('save accommodation', err);
+      toast({ title: 'Error', description: 'Could not save accommodation' });
     }
   };
 
-  const handleConfirmDelete = () => {
+  const handleConfirmDelete = async () => {
     if (selectedAccommodation) {
-      setAccommodations((prev) => prev.filter((acc) => acc.id !== selectedAccommodation.id));
-      toast({
-        title: 'Accommodation deleted',
-        description: `${selectedAccommodation.name} has been removed.`,
-      });
+      try {
+        await apiClient.delete(`/accommodations/${selectedAccommodation.id}`);
+        toast({
+          title: 'Accommodation deleted',
+          description: `${selectedAccommodation.name} has been removed.`,
+        });
+        fetchAccommodations();
+      } catch (err) {
+        console.error('delete accommodation', err);
+        toast({ title: 'Error', description: 'Could not delete accommodation' });
+      }
       setDeleteDialogOpen(false);
       setSelectedAccommodation(null);
     }

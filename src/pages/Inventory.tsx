@@ -1,9 +1,21 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { usePageTitle } from '@/hooks/use-page-title';
 import { PageHeader } from '@/components/ui/page-header';
 import { DataTable } from '@/components/ui/data-table';
 import { StatusBadge } from '@/components/ui/status-badge';
-import { inventory as initialInventory, InventoryItem } from '@/data/mockData';
+import apiClient from '@/lib/apiClient';
+
+interface InventoryItem {
+  id: string;
+  name: string;
+  category: string;
+  quantity: number;
+  minStock: number;
+  unit: string;
+  lastUpdated: string;
+}
+
+const initialInventory: InventoryItem[] = [];
 import { useAuth } from '@/contexts/AuthContext';
 import { Package, AlertTriangle, Plus, Pencil, Trash2, Edit2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -15,6 +27,7 @@ export default function Inventory() {
   usePageTitle('Inventory');
   const { isManager } = useAuth();
   const [inventoryItems, setInventoryItems] = useState<InventoryItem[]>(initialInventory);
+  const [isLoading, setIsLoading] = useState(true);
   const [formDialogOpen, setFormDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<InventoryItem | null>(null);
@@ -57,30 +70,63 @@ export default function Inventory() {
     setDeleteDialogOpen(true);
   };
 
-  const handleSave = (data: Omit<InventoryItem, 'id'> & { id?: string }) => {
-    if (data.id) {
-      setInventoryItems((prev) =>
-        prev.map((i) => (i.id === data.id ? { ...i, ...data } as InventoryItem : i))
-      );
-      toast({ title: 'Inventory updated', description: `${data.name} has been updated.` });
-    } else {
-      const newItem: InventoryItem = {
-        ...data,
-        id: `INV${String(inventoryItems.length + 1).padStart(3, '0')}`,
-      } as InventoryItem;
-      setInventoryItems((prev) => [...prev, newItem]);
-      toast({ title: 'Item added', description: `${data.name} has been added to inventory.` });
+  const fetchInventory = async () => {
+    try {
+      setIsLoading(true);
+      const response = await apiClient.get('/inventory');
+      const raw = response.data.data || response.data || [];
+      const mapped: InventoryItem[] = raw.map((i: any) => ({
+        id: i.id,
+        name: i.name,
+        category: i.category,
+        quantity: i.quantity,
+        minStock: i.min_stock,
+        unit: i.unit,
+        lastUpdated: i.last_updated,
+      }));
+      setInventoryItems(mapped);
+    } catch (error) {
+      console.error('Failed to fetch inventory', error);
+      toast({ title: 'Error', description: 'Could not load inventory' });
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  const handleConfirmDelete = () => {
+  const handleSave = async (data: Omit<InventoryItem, 'id'> & { id?: string }) => {
+    try {
+      if (data.id) {
+        await apiClient.put(`/inventory/${data.id}`, data);
+        toast({ title: 'Inventory updated', description: `${data.name} has been updated.` });
+      } else {
+        await apiClient.post('/inventory', data);
+        toast({ title: 'Item added', description: `${data.name} has been added to inventory.` });
+      }
+      fetchInventory();
+    } catch (error) {
+      console.error('Failed to save inventory item', error);
+      toast({ title: 'Error', description: 'Could not save inventory item' });
+    }
+  };
+
+  const handleConfirmDelete = async () => {
     if (selectedItem) {
-      setInventoryItems((prev) => prev.filter((i) => i.id !== selectedItem.id));
-      toast({ title: 'Item deleted', description: `${selectedItem.name} has been removed.` });
+      try {
+        await apiClient.delete(`/inventory/${selectedItem.id}`);
+        toast({ title: 'Item deleted', description: `${selectedItem.name} has been removed.` });
+        fetchInventory();
+      } catch (error) {
+        console.error('Failed to delete inventory item', error);
+        toast({ title: 'Error', description: 'Could not delete inventory item' });
+      }
       setDeleteDialogOpen(false);
       setSelectedItem(null);
     }
   };
+
+  useEffect(() => {
+    fetchInventory();
+  }, []);
 
   return (
     <div className="space-y-8">

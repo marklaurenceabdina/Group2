@@ -4,7 +4,6 @@ import { PageHeader } from '@/components/ui/page-header';
 import { StatCard } from '@/components/ui/stat-card';
 import { DataTable } from '@/components/ui/data-table';
 import { StatusBadge } from '@/components/ui/status-badge';
-import { dashboardStats, reservations, accommodations } from '@/data/mockData';
 import {
   DollarSign,
   CalendarDays,
@@ -37,11 +36,43 @@ const revenueData = [
   { month: 'Jun', revenue: 62000, occupancy: 91 },
 ];
 
+// Default empty data
+const defaultStats = {
+  totalIncome: 0,
+  occupancyRate: 0,
+  totalReservations: 0,
+  availableRooms: 0,
+  todayCheckIns: 0,
+  todayCheckOuts: 0,
+  pendingPayments: 0,
+};
+
+interface Reservation {
+  id: string;
+  guestName: string;
+  guestEmail: string;
+  accommodationType: string;
+  roomNumber: string;
+  checkIn: string;
+  checkOut: string;
+  nights: number;
+  status: 'pending' | 'confirmed' | 'checked-in' | 'checked-out' | 'cancelled';
+  totalAmount: number;
+}
+
+interface Accommodation {
+  id: string;
+  name: string;
+  type: 'villa' | 'suite' | 'room' | 'bungalow';
+  status: 'available' | 'occupied' | 'maintenance';
+  pricePerNight: number;
+  capacity: number;
+  amenities: string[];
+}
+
 function ManagerDashboard() {
   usePageTitle('Dashboard');
-  const todayReservations = reservations.filter(
-    (r) => r.status === 'confirmed' || r.status === 'checked-in'
-  );
+  const todayReservations: Reservation[] = [];
 
   return (
     <div className="space-y-8">
@@ -54,29 +85,29 @@ function ManagerDashboard() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <StatCard
           title="Total Income"
-          value={`₱${dashboardStats.totalIncome.toLocaleString()}`}
+          value={`₱${defaultStats.totalIncome.toLocaleString()}`}
           icon={DollarSign}
           trend={{ value: 12.5, positive: true }}
           variant="ocean"
         />
         <StatCard
           title="Occupancy Rate"
-          value={`${dashboardStats.occupancyRate}%`}
+          value={`${defaultStats.occupancyRate}%`}
           icon={Percent}
           trend={{ value: 5.2, positive: true }}
           variant="palm"
         />
         <StatCard
           title="Total Reservations"
-          value={dashboardStats.totalReservations}
+          value={defaultStats.totalReservations}
           icon={CalendarDays}
           subtitle="This month"
         />
         <StatCard
           title="Available Rooms"
-          value={dashboardStats.availableRooms}
+          value={defaultStats.availableRooms}
           icon={Building2}
-          subtitle={`of ${accommodations.length} total`}
+          subtitle="of 0 total"
         />
       </div>
 
@@ -168,7 +199,7 @@ function ManagerDashboard() {
             </div>
             <div>
               <p className="text-sm text-muted-foreground">Today's Check-ins</p>
-              <p className="text-2xl font-display font-semibold">{dashboardStats.todayCheckIns}</p>
+              <p className="text-2xl font-display font-semibold">{defaultStats.todayCheckIns}</p>
             </div>
           </div>
         </div>
@@ -179,7 +210,7 @@ function ManagerDashboard() {
             </div>
             <div>
               <p className="text-sm text-muted-foreground">Today's Check-outs</p>
-              <p className="text-2xl font-display font-semibold">{dashboardStats.todayCheckOuts}</p>
+              <p className="text-2xl font-display font-semibold">{defaultStats.todayCheckOuts}</p>
             </div>
           </div>
         </div>
@@ -190,7 +221,7 @@ function ManagerDashboard() {
             </div>
             <div>
               <p className="text-sm text-muted-foreground">Pending Payments</p>
-              <p className="text-2xl font-display font-semibold">{dashboardStats.pendingPayments}</p>
+              <p className="text-2xl font-display font-semibold">{defaultStats.pendingPayments}</p>
             </div>
           </div>
         </div>
@@ -199,37 +230,43 @@ function ManagerDashboard() {
       {/* Recent Reservations */}
       <div>
         <h3 className="font-display text-lg font-semibold mb-4">Recent Reservations</h3>
-        <DataTable
-          data={todayReservations}
-          columns={[
-            { key: 'id', header: 'ID' },
-            { key: 'guestName', header: 'Guest' },
-            { key: 'accommodationType', header: 'Accommodation' },
-            { key: 'checkIn', header: 'Check In' },
-            { key: 'checkOut', header: 'Check Out' },
-            {
-              key: 'status',
-              header: 'Status',
-              render: (item) => (
-                <StatusBadge
-                  status={item.status}
-                  variant={
-                    item.status === 'confirmed'
-                      ? 'confirmed'
-                      : item.status === 'checked-in'
-                        ? 'available'
-                        : 'pending'
-                  }
-                />
-              ),
-            },
-            {
-              key: 'totalAmount',
-              header: 'Total',
-              render: (item) => `₱${item.totalAmount.toLocaleString()}`,
-            },
-          ]}
-        />
+        {todayReservations.length === 0 ? (
+          <div className="bg-card rounded-xl shadow-resort border border-border/50 p-8 text-center">
+            <p className="text-muted-foreground">No reservations today. Data will appear when connected to API.</p>
+          </div>
+        ) : (
+          <DataTable
+            data={todayReservations}
+            columns={[
+              { key: 'id', header: 'ID' },
+              { key: 'guestName', header: 'Guest' },
+              { key: 'accommodationType', header: 'Accommodation' },
+              { key: 'checkIn', header: 'Check In' },
+              { key: 'checkOut', header: 'Check Out' },
+              {
+                key: 'status',
+                header: 'Status',
+                render: (item) => (
+                  <StatusBadge
+                    status={item.status}
+                    variant={
+                      item.status === 'confirmed'
+                        ? 'confirmed'
+                        : item.status === 'checked-in'
+                          ? 'available'
+                          : 'pending'
+                    }
+                  />
+                ),
+              },
+              {
+                key: 'totalAmount',
+                header: 'Total',
+                render: (item) => `₱${item.totalAmount.toLocaleString()}`,
+              },
+            ]}
+          />
+        )}
       </div>
     </div>
   );
@@ -237,11 +274,8 @@ function ManagerDashboard() {
 
 function StaffDashboard() {
   usePageTitle('Dashboard');
-  const todayReservations = reservations.filter(
-    (r) => r.status === 'confirmed' || r.status === 'pending'
-  );
-
-  const availableAccommodations = accommodations.filter((a) => a.status === 'available');
+  const todayReservations: Reservation[] = [];
+  const availableAccommodations: Accommodation[] = [];
 
   return (
     <div className="space-y-8">
@@ -254,13 +288,13 @@ function StaffDashboard() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <StatCard
           title="Today's Check-ins"
-          value={dashboardStats.todayCheckIns}
+          value={defaultStats.todayCheckIns}
           icon={ArrowUpRight}
           variant="ocean"
         />
         <StatCard
           title="Today's Check-outs"
-          value={dashboardStats.todayCheckOuts}
+          value={defaultStats.todayCheckOuts}
           icon={ArrowDownRight}
           variant="coral"
         />
@@ -282,46 +316,54 @@ function StaffDashboard() {
         {/* Today's Reservations */}
         <div className="bg-card rounded-xl shadow-resort border border-border/50 p-6">
           <h3 className="font-display text-lg font-semibold mb-4">Today's Reservations</h3>
-          <div className="space-y-4">
-            {todayReservations.slice(0, 4).map((reservation) => (
-              <div
-                key={reservation.id}
-                className="flex items-center justify-between p-4 bg-muted/30 rounded-lg"
-              >
-                <div>
-                  <p className="font-medium">{reservation.guestName}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {reservation.accommodationType} • {reservation.roomNumber}
-                  </p>
+          {todayReservations.length === 0 ? (
+            <p className="text-muted-foreground text-center py-8">No reservations today. Data will appear when connected to API.</p>
+          ) : (
+            <div className="space-y-4">
+              {todayReservations.slice(0, 4).map((reservation) => (
+                <div
+                  key={reservation.id}
+                  className="flex items-center justify-between p-4 bg-muted/30 rounded-lg"
+                >
+                  <div>
+                    <p className="font-medium">{reservation.guestName}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {reservation.accommodationType} • {reservation.roomNumber}
+                    </p>
+                  </div>
+                  <StatusBadge
+                    status={reservation.status}
+                    variant={reservation.status === 'confirmed' ? 'confirmed' : 'pending'}
+                  />
                 </div>
-                <StatusBadge
-                  status={reservation.status}
-                  variant={reservation.status === 'confirmed' ? 'confirmed' : 'pending'}
-                />
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Available Accommodations */}
         <div className="bg-card rounded-xl shadow-resort border border-border/50 p-6">
           <h3 className="font-display text-lg font-semibold mb-4">Available Accommodations</h3>
-          <div className="space-y-4">
-            {availableAccommodations.map((acc) => (
-              <div
-                key={acc.id}
-                className="flex items-center justify-between p-4 bg-muted/30 rounded-lg"
-              >
-                <div>
-                  <p className="font-medium">{acc.name}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {acc.type} • Up to {acc.capacity} guests
-                  </p>
+          {availableAccommodations.length === 0 ? (
+            <p className="text-muted-foreground text-center py-8">No available accommodations. Data will appear when connected to API.</p>
+          ) : (
+            <div className="space-y-4">
+              {availableAccommodations.map((acc) => (
+                <div
+                  key={acc.id}
+                  className="flex items-center justify-between p-4 bg-muted/30 rounded-lg"
+                >
+                  <div>
+                    <p className="font-medium">{acc.name}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {acc.type} • Up to {acc.capacity} guests
+                    </p>
+                  </div>
+                  <p className="font-medium text-ocean">₱{acc.pricePerNight}/night</p>
                 </div>
-                <p className="font-medium text-ocean">₱{acc.pricePerNight}/night</p>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
@@ -333,13 +375,13 @@ function StaffDashboard() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="bg-card rounded-lg p-4 shadow-sm">
             <p className="text-2xl font-display font-bold text-ocean">
-              {dashboardStats.todayCheckIns}
+              {defaultStats.todayCheckIns}
             </p>
             <p className="text-sm text-muted-foreground">Guests awaiting check-in</p>
           </div>
           <div className="bg-card rounded-lg p-4 shadow-sm">
             <p className="text-2xl font-display font-bold text-warning">
-              {dashboardStats.pendingPayments}
+              {defaultStats.pendingPayments}
             </p>
             <p className="text-sm text-muted-foreground">Payments to process</p>
           </div>

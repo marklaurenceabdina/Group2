@@ -9,7 +9,18 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Customer } from '@/data/mockData';
+
+// duplicate of customer interface; kept local to avoid circular imports  
+interface Customer {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  nationality: string;
+  totalStays: number;
+  totalSpent: number;
+  lastVisit: string;
+}
 
 interface CustomerFormDialogProps {
   open: boolean;

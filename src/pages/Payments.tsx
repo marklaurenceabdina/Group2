@@ -1,9 +1,20 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { usePageTitle } from '@/hooks/use-page-title';
 import { PageHeader } from '@/components/ui/page-header';
 import { DataTable } from '@/components/ui/data-table';
 import { StatusBadge } from '@/components/ui/status-badge';
-import { payments as initialPayments, Payment } from '@/data/mockData';
+import apiClient from '@/lib/apiClient';
+interface Payment {
+  id: string;
+  guestName: string;
+  reservationId: string;
+  amount: number;
+  method: 'card' | 'cash' | 'transfer';
+  status: 'pending' | 'completed' | 'refunded';
+  date: string;
+}
+
+const initialPayments: Payment[] = [];
 import { useAuth } from '@/contexts/AuthContext';
 import { CreditCard, DollarSign, Clock, CheckCircle, Plus, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -15,6 +26,7 @@ export default function Payments() {
   usePageTitle('Payments');
   const { isManager } = useAuth();
   const [payments, setPayments] = useState<Payment[]>(initialPayments);
+  const [isLoading, setIsLoading] = useState(true);
   const [formDialogOpen, setFormDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedPayment, setSelectedPayment] = useState<Payment | null>(null);
@@ -60,30 +72,63 @@ export default function Payments() {
     setDeleteDialogOpen(true);
   };
 
-  const handleSave = (data: Omit<Payment, 'id'> & { id?: string }) => {
-    if (data.id) {
-      setPayments((prev) =>
-        prev.map((p) => (p.id === data.id ? { ...p, ...data } as Payment : p))
-      );
-      toast({ title: 'Payment updated', description: `Payment for ${data.guestName} has been updated.` });
-    } else {
-      const newPayment: Payment = {
-        ...data,
-        id: `PAY${String(payments.length + 1).padStart(3, '0')}`,
-      } as Payment;
-      setPayments((prev) => [...prev, newPayment]);
-      toast({ title: 'Payment recorded', description: `Payment for ${data.guestName} has been recorded.` });
+  const fetchPayments = async () => {
+    try {
+      setIsLoading(true);
+      const response = await apiClient.get('/payments');
+      const raw = response.data.data || response.data || [];
+      const mapped: Payment[] = raw.map((p: any) => ({
+        id: p.id,
+        guestName: p.guest_name,
+        reservationId: p.reservation_id,
+        amount: p.amount,
+        method: p.method,
+        status: p.status,
+        date: p.date,
+      }));
+      setPayments(mapped);
+    } catch (error) {
+      console.error('Failed to fetch payments', error);
+      toast({ title: 'Error', description: 'Could not load payments' });
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  const handleConfirmDelete = () => {
+  const handleSave = async (data: Omit<Payment, 'id'> & { id?: string }) => {
+    try {
+      if (data.id) {
+        await apiClient.put(`/payments/${data.id}`, data);
+        toast({ title: 'Payment updated', description: `Payment for ${data.guestName} has been updated.` });
+      } else {
+        await apiClient.post('/payments', data);
+        toast({ title: 'Payment recorded', description: `Payment for ${data.guestName} has been recorded.` });
+      }
+      fetchPayments();
+    } catch (error) {
+      console.error('Failed to save payment', error);
+      toast({ title: 'Error', description: 'Could not save payment' });
+    }
+  };
+
+  const handleConfirmDelete = async () => {
     if (selectedPayment) {
-      setPayments((prev) => prev.filter((p) => p.id !== selectedPayment.id));
-      toast({ title: 'Payment deleted', description: `Payment ${selectedPayment.id} has been removed.` });
+      try {
+        await apiClient.delete(`/payments/${selectedPayment.id}`);
+        toast({ title: 'Payment deleted', description: `Payment ${selectedPayment.id} has been removed.` });
+        fetchPayments();
+      } catch (error) {
+        console.error('Failed to delete payment', error);
+        toast({ title: 'Error', description: 'Could not delete payment' });
+      }
       setDeleteDialogOpen(false);
       setSelectedPayment(null);
     }
   };
+
+  useEffect(() => {
+    fetchPayments();
+  }, []);
 
   return (
     <div className="space-y-8">

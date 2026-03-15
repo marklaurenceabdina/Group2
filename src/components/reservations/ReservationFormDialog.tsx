@@ -45,6 +45,16 @@ export function ReservationFormDialog({
 }: ReservationFormDialogProps) {
   const [formData, setFormData] = useState(defaultFormData);
 
+  // Auto-calculate nights when dates change so users don't edit it manually
+  useEffect(() => {
+    if (formData.checkIn && formData.checkOut) {
+      const checkIn = new Date(formData.checkIn);
+      const checkOut = new Date(formData.checkOut);
+      const diffDays = Math.ceil((checkOut.getTime() - checkIn.getTime()) / (1000 * 60 * 60 * 24));
+      setFormData((prev) => ({ ...prev, nights: diffDays > 0 ? diffDays : 1 }));
+    }
+  }, [formData.checkIn, formData.checkOut]);
+
   useEffect(() => {
     if (reservation) {
       setFormData({
@@ -163,31 +173,7 @@ export function ReservationFormDialog({
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="nights">Nights</Label>
-              <Input
-                id="nights"
-                type="number"
-                min="1"
-                value={formData.nights}
-                onChange={(e) => setFormData({ ...formData, nights: Number(e.target.value) })}
-                required
-                className="input-resort"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="totalAmount">Total (₱)</Label>
-              <Input
-                id="totalAmount"
-                type="number"
-                min="0"
-                value={formData.totalAmount}
-                onChange={(e) => setFormData({ ...formData, totalAmount: Number(e.target.value) })}
-                required
-                className="input-resort"
-              />
-            </div>
+          <div className="grid grid-cols-1 gap-4">
             <div className="space-y-2">
               <Label htmlFor="status">Status</Label>
               <Select

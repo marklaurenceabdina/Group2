@@ -16,7 +16,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { InventoryItem } from '@/data/mockData';
+
+interface InventoryItem {
+  id: string;
+  name: string;
+  category: string;
+  quantity: number;
+  minStock: number;
+  unit: string;
+  lastUpdated: string;
+}
 
 interface InventoryFormDialogProps {
   open: boolean;
@@ -78,8 +87,8 @@ export function InventoryFormDialog({
             {quantityOnly
               ? 'Update Quantity'
               : item
-              ? 'Edit Inventory Item'
-              : 'Add Inventory Item'}
+                ? 'Edit Inventory Item'
+                : 'Add Inventory Item'}
           </DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">

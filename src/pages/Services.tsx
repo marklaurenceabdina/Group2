@@ -1,7 +1,18 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { usePageTitle } from '@/hooks/use-page-title';
 import { PageHeader } from '@/components/ui/page-header';
-import { services as initialServices, Service } from '@/data/mockData';
+import apiClient from '@/lib/apiClient';
+interface Service {
+  id: string;
+  name: string;
+  category: string;
+  price: number;
+  duration: string;
+  bookingsToday: number;
+  revenue: number;
+}
+
+const initialServices: Service[] = [];
 import { useAuth } from '@/contexts/AuthContext';
 import { Sparkles, Clock, DollarSign, TrendingUp, Plus, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -13,6 +24,7 @@ export default function Services() {
   usePageTitle('Services');
   const { isManager } = useAuth();
   const [services, setServices] = useState<Service[]>(initialServices);
+  const [isLoading, setIsLoading] = useState(true);
   const [formDialogOpen, setFormDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedService, setSelectedService] = useState<Service | null>(null);
@@ -35,30 +47,63 @@ export default function Services() {
     setDeleteDialogOpen(true);
   };
 
-  const handleSave = (data: Omit<Service, 'id'> & { id?: string }) => {
-    if (data.id) {
-      setServices((prev) =>
-        prev.map((s) => (s.id === data.id ? { ...s, ...data } as Service : s))
-      );
-      toast({ title: 'Service updated', description: `${data.name} has been updated.` });
-    } else {
-      const newService: Service = {
-        ...data,
-        id: `SRV${String(services.length + 1).padStart(3, '0')}`,
-      } as Service;
-      setServices((prev) => [...prev, newService]);
-      toast({ title: 'Service added', description: `${data.name} has been added.` });
+  const fetchServices = async () => {
+    try {
+      setIsLoading(true);
+      const response = await apiClient.get('/services');
+      const raw = response.data.data || response.data || [];
+      const mapped: Service[] = raw.map((s: any) => ({
+        id: s.id,
+        name: s.name,
+        category: s.category,
+        price: s.price,
+        duration: s.duration,
+        bookingsToday: s.bookings_today,
+        revenue: s.revenue,
+      }));
+      setServices(mapped);
+    } catch (error) {
+      console.error('Failed to fetch services', error);
+      toast({ title: 'Error', description: 'Could not load services' });
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  const handleConfirmDelete = () => {
+  const handleSave = async (data: Omit<Service, 'id'> & { id?: string }) => {
+    try {
+      if (data.id) {
+        await apiClient.put(`/services/${data.id}`, data);
+        toast({ title: 'Service updated', description: `${data.name} has been updated.` });
+      } else {
+        await apiClient.post('/services', data);
+        toast({ title: 'Service added', description: `${data.name} has been added.` });
+      }
+      fetchServices();
+    } catch (error) {
+      console.error('Failed to save service', error);
+      toast({ title: 'Error', description: 'Could not save service' });
+    }
+  };
+
+  const handleConfirmDelete = async () => {
     if (selectedService) {
-      setServices((prev) => prev.filter((s) => s.id !== selectedService.id));
-      toast({ title: 'Service deleted', description: `${selectedService.name} has been removed.` });
+      try {
+        await apiClient.delete(`/services/${selectedService.id}`);
+        toast({ title: 'Service deleted', description: `${selectedService.name} has been removed.` });
+        fetchServices();
+      } catch (error) {
+        console.error('Failed to delete service', error);
+        toast({ title: 'Error', description: 'Could not delete service' });
+      }
       setDeleteDialogOpen(false);
       setSelectedService(null);
     }
   };
+
+  useEffect(() => {
+    fetchServices();
+  }, []);
 
   return (
     <div className="space-y-8">

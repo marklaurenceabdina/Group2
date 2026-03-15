@@ -16,7 +16,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Service } from '@/data/mockData';
+
+interface Service {
+  id: string;
+  name: string;
+  category: string;
+  price: number;
+  duration: string;
+  bookingsToday: number;
+  revenue: number;
+}
 
 interface ServiceFormDialogProps {
   open: boolean;

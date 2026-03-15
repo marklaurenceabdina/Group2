@@ -2,7 +2,15 @@ import { useState } from 'react';
 import { usePageTitle } from '@/hooks/use-page-title';
 import { PageHeader } from '@/components/ui/page-header';
 import { DataTable } from '@/components/ui/data-table';
-import { userLogs } from '@/data/mockData';
+interface UserLog {
+  id: string;
+  user: string;
+  action: string;
+  details: string;
+  timestamp: string;
+}
+
+const userLogs: UserLog[] = [];
 import { Search, Clock, User, Activity } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import {

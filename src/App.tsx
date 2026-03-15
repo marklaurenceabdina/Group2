@@ -22,16 +22,28 @@ const queryClient = new QueryClient();
 
 // Protected Route wrapper for Manager-only pages
 function ManagerRoute({ children }: { children: React.ReactNode }) {
-  const { isManager, isAuthenticated } = useAuth();
-  
+  const { isManager, isAuthenticated, isLoading } = useAuth();
+
+  // Show loading state while checking authentication
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-12 h-12 border-4 border-ocean border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
-  
+
   if (!isManager) {
     return <Navigate to="/dashboard" replace />;
   }
-  
+
   return <>{children}</>;
 }
 
@@ -40,7 +52,7 @@ function AppRoutes() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/" element={<Navigate to="/dashboard" replace />} />
-      
+
       {/* Staff & Manager accessible routes */}
       <Route path="/dashboard" element={<MainLayout><Dashboard /></MainLayout>} />
       <Route path="/reservations" element={<MainLayout><Reservations /></MainLayout>} />
@@ -49,25 +61,25 @@ function AppRoutes() {
       <Route path="/services" element={<MainLayout><Services /></MainLayout>} />
       <Route path="/inventory" element={<MainLayout><Inventory /></MainLayout>} />
       <Route path="/payments" element={<MainLayout><Payments /></MainLayout>} />
-      
+
       {/* Manager-only routes */}
-      <Route 
-        path="/analytics" 
+      <Route
+        path="/analytics"
         element={
           <ManagerRoute>
             <MainLayout><Analytics /></MainLayout>
           </ManagerRoute>
-        } 
+        }
       />
-      <Route 
-        path="/logs" 
+      <Route
+        path="/logs"
         element={
           <ManagerRoute>
             <MainLayout><UserLogs /></MainLayout>
           </ManagerRoute>
-        } 
+        }
       />
-      
+
       <Route path="*" element={<NotFound />} />
     </Routes>
   );

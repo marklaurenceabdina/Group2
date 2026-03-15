@@ -1,7 +1,6 @@
 import { usePageTitle } from '@/hooks/use-page-title';
 import { PageHeader } from '@/components/ui/page-header';
 import { StatCard } from '@/components/ui/stat-card';
-import { dashboardStats } from '@/data/mockData';
 import { DollarSign, TrendingUp, CalendarDays, Percent, Users, Building2 } from 'lucide-react';
 import {
   LineChart,
@@ -19,6 +18,14 @@ import {
   Pie,
   Cell,
 } from 'recharts';
+
+// Default analytics data
+const analyticsStats = {
+  totalIncome: 0,
+  monthlyIncome: 0,
+  occupancyRate: 0,
+  totalReservations: 0,
+};
 
 // Mock data for charts
 const revenueData = [
@@ -66,27 +73,27 @@ export default function Analytics() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <StatCard
           title="Total Revenue"
-          value={`₱${dashboardStats.totalIncome.toLocaleString()}`}
+          value={`₱${analyticsStats.totalIncome.toLocaleString()}`}
           icon={DollarSign}
           trend={{ value: 15.3, positive: true }}
           variant="ocean"
         />
         <StatCard
           title="Monthly Revenue"
-          value={`₱${dashboardStats.monthlyIncome.toLocaleString()}`}
+          value={`₱${analyticsStats.monthlyIncome.toLocaleString()}`}
           icon={TrendingUp}
           trend={{ value: 8.2, positive: true }}
           variant="palm"
         />
         <StatCard
           title="Avg. Occupancy"
-          value={`${dashboardStats.occupancyRate}%`}
+          value={`${analyticsStats.occupancyRate}%`}
           icon={Percent}
           trend={{ value: 5.1, positive: true }}
         />
         <StatCard
           title="Total Reservations"
-          value={dashboardStats.totalReservations}
+          value={analyticsStats.totalReservations}
           icon={CalendarDays}
           subtitle="This quarter"
         />

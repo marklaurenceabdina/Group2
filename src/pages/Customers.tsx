@@ -1,9 +1,22 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { usePageTitle } from '@/hooks/use-page-title';
 import { PageHeader } from '@/components/ui/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { customers as initialCustomers, Customer } from '@/data/mockData';
+interface Customer {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  nationality: string;
+  totalStays: number;
+  totalSpent: number;
+  lastVisit: string;
+}
+
+// initial array replaced by API fetch
+const initialCustomers: Customer[] = [];
+import apiClient from '@/lib/apiClient';
 import { Plus, Search, Mail, Phone, Pencil, Trash2 } from 'lucide-react';
 import { CustomerFormDialog } from '@/components/customers/CustomerFormDialog';
 import { DeleteConfirmDialog } from '@/components/shared/DeleteConfirmDialog';
@@ -13,9 +26,15 @@ export default function Customers() {
   usePageTitle('Customers');
   const [customers, setCustomers] = useState<Customer[]>(initialCustomers);
   const [searchQuery, setSearchQuery] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
   const [formDialogOpen, setFormDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
+
+  // Fetch customers when page mounts
+  useEffect(() => {
+    fetchCustomers();
+  }, []);
 
   const filteredCustomers = customers.filter(
     (customer) =>
@@ -38,26 +57,61 @@ export default function Customers() {
     setDeleteDialogOpen(true);
   };
 
-  const handleSave = (data: Omit<Customer, 'id'> & { id?: string }) => {
-    if (data.id) {
-      setCustomers((prev) =>
-        prev.map((c) => (c.id === data.id ? { ...c, ...data } as Customer : c))
-      );
-      toast({ title: 'Customer updated', description: `${data.name} has been updated.` });
-    } else {
-      const newCustomer: Customer = {
-        ...data,
-        id: `CUST${String(customers.length + 1).padStart(3, '0')}`,
-      } as Customer;
-      setCustomers((prev) => [...prev, newCustomer]);
-      toast({ title: 'Customer added', description: `${data.name} has been added.` });
+  const fetchCustomers = async () => {
+    try {
+      setIsLoading(true);
+      const response = await apiClient.get('/customers');
+      const raw = response.data.data || response.data || [];
+      const mapped: Customer[] = raw.map((c: any) => ({
+        id: c.id,
+        name: c.name,
+        email: c.email,
+        phone: c.phone,
+        nationality: c.nationality,
+        totalStays: c.total_stays,
+        totalSpent: c.total_spent,
+        lastVisit: c.last_visit,
+      }));
+      setCustomers(mapped);
+    } catch (error) {
+      console.error('Failed to fetch customers', error);
+      const errResp = (error as any)?.response?.data;
+      const serverMessage = errResp?.message || 'Could not load customers from API';
+      toast({ title: 'Error', description: serverMessage });
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  const handleConfirmDelete = () => {
+  const handleSave = async (data: Omit<Customer, 'id'> & { id?: string }) => {
+    try {
+      if (data.id) {
+        await apiClient.put(`/customers/${data.id}`, data);
+        toast({ title: 'Customer updated', description: `${data.name} has been updated.` });
+      } else {
+        await apiClient.post('/customers', data);
+        toast({ title: 'Customer added', description: `${data.name} has been added.` });
+      }
+      fetchCustomers();
+    } catch (error) {
+      console.error('Failed to save customer', error);
+      // Try to show useful server-side validation or error message
+      const errResp = (error as any)?.response?.data;
+      const serverMessage = errResp?.message || errResp?.errors && Object.values(errResp.errors).flat().join(', ');
+      toast({ title: 'Error', description: serverMessage || 'Could not save customer' });
+    }
+  };
+
+  const handleConfirmDelete = async () => {
     if (selectedCustomer) {
-      setCustomers((prev) => prev.filter((c) => c.id !== selectedCustomer.id));
-      toast({ title: 'Customer deleted', description: `${selectedCustomer.name} has been removed.` });
+      try {
+        await apiClient.delete(`/customers/${selectedCustomer.id}`);
+        toast({ title: 'Customer deleted', description: `${selectedCustomer.name} has been removed.` });
+        fetchCustomers();
+      } catch (error) {
+        console.error('Failed to delete customer', error);
+        toast({ title: 'Error', description: 'Could not delete customer' });
+      }
       setDeleteDialogOpen(false);
       setSelectedCustomer(null);
     }
@@ -75,6 +129,7 @@ export default function Customers() {
           </Button>
         }
       />
+      {isLoading && <div className="text-center py-8">Loading...</div>}
 
       {/* Search */}
       <div className="relative max-w-md">

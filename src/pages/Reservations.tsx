@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { usePageTitle } from '@/hooks/use-page-title';
 import { PageHeader } from '@/components/ui/page-header';
 import { DataTable } from '@/components/ui/data-table';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { reservations as initialReservations, Reservation } from '@/data/mockData';
+import apiClient from '@/lib/apiClient';
 import { Plus, Search, Pencil, Trash2 } from 'lucide-react';
 import {
   Select,
@@ -15,17 +15,98 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { ReservationFormDialog } from '@/components/reservations/ReservationFormDialog';
+import { format, parseISO } from 'date-fns';
 import { DeleteConfirmDialog } from '@/components/shared/DeleteConfirmDialog';
 import { toast } from '@/components/ui/use-toast';
 
+interface Reservation {
+  id: string;
+  guestName: string;
+  guestEmail: string;
+  accommodationType: string;
+  roomNumber: string;
+  checkIn: string;
+  checkOut: string;
+  nights: number;
+  status: 'pending' | 'confirmed' | 'checked-in' | 'checked-out' | 'cancelled';
+  totalAmount: number;
+}
+
 export default function Reservations() {
   usePageTitle('Reservations');
-  const [reservations, setReservations] = useState<Reservation[]>(initialReservations);
+  const [reservations, setReservations] = useState<Reservation[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [formDialogOpen, setFormDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedReservation, setSelectedReservation] = useState<Reservation | null>(null);
+
+  // Fetch reservations from API on mount
+  useEffect(() => {
+    fetchReservations();
+  }, []);
+
+  const fetchReservations = async () => {
+    try {
+      setIsLoading(true);
+      const response = await apiClient.get('/reservations');
+      const data = response.data.data || response.data || [];
+      // Transform snake_case from backend to camelCase and format dates
+      const transformedData = data.map((item: any) => {
+        let specialData = {
+          guestName: '',
+          guestEmail: '',
+          accommodationType: '',
+          roomNumber: '',
+        };
+
+        // Try to parse special_requests if it's valid JSON
+        if (item.special_requests) {
+          try {
+            specialData = JSON.parse(item.special_requests);
+          } catch (e) {
+            // If not JSON, just leave defaults
+          }
+        }
+
+        const formatDateTime = (value: any) => {
+          if (!value) return '';
+          try {
+            const dt = parseISO(String(value));
+            const datePart = format(dt, 'MM-dd-yyyy');
+            const hasTime = dt.getHours() !== 0 || dt.getMinutes() !== 0 || String(value).includes('T') || String(value).includes(' ');
+            if (hasTime) {
+              const timePart = format(dt, 'hh:mm a');
+              return `${datePart} ${timePart}`;
+            }
+            return datePart;
+          } catch (e) {
+            return String(value);
+          }
+        };
+
+        return {
+          id: item.id,
+          guestName: specialData.guestName || item.customer?.name || '',
+          guestEmail: specialData.guestEmail || item.customer?.email || '',
+          accommodationType: specialData.accommodationType || item.accommodation?.type || '',
+          roomNumber: specialData.roomNumber || `Room ${item.accommodation_id}` || '',
+          checkIn: formatDateTime(item.check_in_date),
+          checkOut: formatDateTime(item.check_out_date),
+          nights: item.number_of_nights,
+          status: item.status,
+          totalAmount: parseFloat(item.total_price),
+        };
+      });
+      setReservations(transformedData);
+    } catch (error) {
+      console.error('Failed to fetch reservations:', error);
+      toast({ title: 'Error', description: 'Failed to load reservations' });
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const filteredReservations = reservations.filter((reservation) => {
     const matchesSearch =
@@ -62,26 +143,45 @@ export default function Reservations() {
     setDeleteDialogOpen(true);
   };
 
-  const handleSave = (data: Omit<Reservation, 'id'> & { id?: string }) => {
-    if (data.id) {
-      setReservations((prev) =>
-        prev.map((r) => (r.id === data.id ? { ...r, ...data } as Reservation : r))
-      );
-      toast({ title: 'Reservation updated', description: `${data.guestName}'s reservation has been updated.` });
-    } else {
-      const newReservation: Reservation = {
-        ...data,
-        id: `RES${String(reservations.length + 1).padStart(3, '0')}`,
-      } as Reservation;
-      setReservations((prev) => [...prev, newReservation]);
-      toast({ title: 'Reservation created', description: `Reservation for ${data.guestName} has been created.` });
+  const handleSave = async (data: Omit<Reservation, 'id'> & { id?: string }) => {
+    try {
+      // Transform camelCase to snake_case for backend
+      const payload = {
+        guestName: data.guestName,
+        guestEmail: data.guestEmail,
+        accommodationType: data.accommodationType,
+        roomNumber: data.roomNumber,
+        checkIn: data.checkIn,
+        checkOut: data.checkOut,
+        nights: data.nights,
+        status: data.status,
+        totalAmount: data.totalAmount,
+      };
+
+      if (data.id) {
+        await apiClient.put(`/reservations/${data.id}`, payload);
+        toast({ title: 'Reservation updated', description: `${data.guestName}'s reservation has been updated.` });
+      } else {
+        await apiClient.post('/reservations', payload);
+        toast({ title: 'Reservation created', description: `Reservation for ${data.guestName} has been created.` });
+      }
+      fetchReservations();
+    } catch (error) {
+      console.error('Failed to save reservation', error);
+      toast({ title: 'Error', description: 'Could not save reservation' });
     }
   };
 
-  const handleConfirmDelete = () => {
+  const handleConfirmDelete = async () => {
     if (selectedReservation) {
-      setReservations((prev) => prev.filter((r) => r.id !== selectedReservation.id));
-      toast({ title: 'Reservation deleted', description: `${selectedReservation.guestName}'s reservation has been removed.` });
+      try {
+        await apiClient.delete(`/reservations/${selectedReservation.id}`);
+        toast({ title: 'Reservation deleted', description: `${selectedReservation.guestName}'s reservation has been removed.` });
+        fetchReservations();
+      } catch (error) {
+        console.error('Failed to delete reservation', error);
+        toast({ title: 'Error', description: 'Could not delete reservation' });
+      }
       setDeleteDialogOpen(false);
       setSelectedReservation(null);
     }
